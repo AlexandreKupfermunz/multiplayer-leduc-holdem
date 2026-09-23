@@ -37,6 +37,11 @@ public class Player {
         folded = true;
     }
 
+    public void addChips(int amount) {
+        if (amount < 0) { throw new IllegalArgumentException("Cannot add negative chips."); }
+        chips += amount;
+    }
+
     public void resetForNewHand() {
         hand = new Hand();
         currentBet = 0;
