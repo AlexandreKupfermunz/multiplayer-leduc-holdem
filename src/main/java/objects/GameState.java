@@ -134,7 +134,7 @@ public class GameState {
 
     public void skipFoldedPlayers() {
         while (getCurrentPlayer().isFolded()) {
-            currentPlayerIndex = (currentPlayerIndex + 1) % player.size();
+            currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
         }
     }
 }
