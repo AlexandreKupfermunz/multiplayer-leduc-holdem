@@ -1,0 +1,68 @@
+[gd_scene format=3 uid="uid://b4mrt07x3eqaa"]
+
+[ext_resource type="Script" uid="uid://b1m5w6f7qthmt" path="res://scripts/rules.gd" id="1_8gf4p"]
+
+[node name="Rules" type="Control" unique_id=1251493342]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_8gf4p")
+
+[node name="Tittle" type="Label" parent="." unique_id=415585204]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -40.0
+offset_right = 40.0
+offset_top = 8.0
+offset_bottom = 24.0
+grow_horizontal = 2
+text = "Rules"
+
+[node name="BackButton" type="Button" parent="." unique_id=1289387940]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -36.0
+offset_top = -28.0
+offset_right = 36.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 0
+text = "Back"
+
+[node name="ScrollContainer" type="ScrollContainer" parent="." unique_id=1322185862]
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 40.0
+offset_top = 32.0
+offset_right = -40.0
+offset_bottom = -32.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="RulesText" type="Label" parent="ScrollContainer" unique_id=345754521]
+custom_minimum_size = Vector2(550, 0)
+layout_mode = 2
+autowrap_mode = 3
+text = "Leduc Hold'em (2 to 4 players)
+
+Deck: by default 6 cards (J, Q, K in Diamonds and Spades). In the deck setup you can add the Ace and the 10 (up to 5 ranks) and Clubs (3 suits). Everyone starts with 20 chips (can be changed).
+
+1. Each player pays the ante (1 chip; optionally it goes up to 2, 3, 5, 10, 20 every few hands).
+2. Each player gets 1 private card.
+3. Betting round 1: fold, check, call or raise (raise = 2 x ante, max 2 raises).
+4. One community card is revealed.
+5. Betting round 2: same actions (raise = 4 x ante, max 2 raises). The first player of the hand starts again.
+6. Showdown: a pair (your card matches the community card) wins. If nobody has a pair, the highest card wins (10 < J < Q < K < A). Equal hands split the pot.
+7. If you can't afford a call you go all-in and can only win what you matched.
+8. A player who can't pay the ante is eliminated. Last player standing wins."

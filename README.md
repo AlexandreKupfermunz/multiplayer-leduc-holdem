@@ -1,93 +1,96 @@
-# DSAI2
-
-
-
-## Getting started
-
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
-
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
-
-## Add your files
-
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+# Leduc Hold'em: Java engine + Godot GUI (offline, no server)
 
 ```
-cd existing_repo
-git remote add origin https://gitlab.maastrichtuniversity.nl/project-2-1-26-27/dsai/dsai2.git
-git branch -M main
-git push -uf origin main
+leduc-holdem/
+├── pom.xml                      Maven project (the team's), Java 17
+├── src/main/java/
+│   ├── game/                    the team's code: GameFlow, LeducRules, Rules, AnteSchedule, agents, console Main
+│   ├── objects/                 the team's code: GameState, Player, Deck, Card, Hand, Pot, Rank, Suit, Action
+│   └── leduc/
+│       ├── Launcher.java        <- START THE GAME HERE
+│       └── bridge/              connects the team's engine to the GUI (GuiMatch, EngineSession, Main)
+├── godot/                       Godot 4.7 GUI: only shows the state and sends clicks
+│   ├── scenes/                  main_menu → player_select (players) → card_select (deck) → game; rules, settings
+│   ├── scripts/                 JavaBridge.gd (link to Java), game_config.gd (menu choices), one script per scene
+│   └── assets/                  cards (SpadeK.png ...), chips (Tokken25Stack3.png ...), fonts, theme.tres
+├── build.sh / build.bat         compile -> godot/engine/leduc-holdem.jar
+├── CHANGES.md                   what was changed in the team's code, and why
+└── launcher.properties.example  copy to launcher.properties and set your Godot path
 ```
 
-## Integrate with your tools
+## Run it
+1. Install a JDK (17+) and Godot 4.7.
+2. Copy `launcher.properties.example` to `launcher.properties` and put the path to your Godot `.exe`
+   after `godot=`. Everyone has their own, it isn't committed. Instead you can also set the `GODOT`
+   environment variable, or pass `--godot=PATH` as a program argument.
+3. Open the `godot` folder in the Godot editor once, so it imports the images and the font.
+   Do it again after adding new PNGs.
+4. Start the game:
+   - **VS Code / IntelliJ:** open this folder (it's a Maven project) and run `leduc.Launcher`.
+   - **Terminal:** `build.sh` (or `build.bat`), then `java -jar godot/engine/leduc-holdem.jar`.
+   - **Console version (no GUI):** run `game.Main`.
+   - **F5 in the Godot editor** also works, after building the jar once with `build.sh`/`build.bat`.
 
-* [Set up project integrations](https://gitlab.maastrichtuniversity.nl/project-2-1-26-27/dsai/dsai2/-/settings/integrations)
+## How it connects
 
-## Collaborate with your team
+```
+ leduc.Launcher (Java)
+        │  starts  godot --path godot/ -- --hosted
+        ▼
+ Godot prints  "LEDUC> act raise"  on its stdout  ──►  EngineSession → GuiMatch
+ Godot reads   {"type":"state",...} on its stdin   ◄──  one JSON line per command
+```
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+`GuiMatch` runs the team's `GameFlow` on its own thread. Every seat is a `PlayerAgent`:
+a human seat waits for the GUI's buttons, and a bot seat lets the real bot (`RandomAgent`) choose.
 
-## Test and Deploy
+| Command (one line) | Meaning |
+|---|---|
+| `new human human ranks=3 suits=2 anteevery=0 chips=20` | new match, one type per seat (2 to 4; the GUI only sends `human`, the engine also knows `randombot`). Options: `ranks=3/4/5` (J Q K, + A, + 10), `suits=2/3` (Diamonds + Spades, + Clubs), `anteevery=N` raises the ante (1,2,3,5,10) every N hands (0 = never), `chips=N` starting chips (max 100) |
+| `act fold` `act check` `act call` `act raise` | move of the human whose turn it is |
+| `bot` | the bot whose turn it is plays (Godot sends it after 0.8 s so it doesn't feel instant) |
+| `next` | deal the next hand |
+| `state` / `quit` | resend the state / stop |
 
-Use the built-in continuous integration in GitLab.
+Java answers each command with one line of JSON:
+```json
+{"type":"state","phase":"betting","hand":1,"ante":1,"round":1,"pot":4,"current":0,"botTurn":false,
+ "board":null,"toCall":2,"raiseSize":2,"event":"Player 2 raises by 2","legal":["fold","call","raise"],
+ "players":[{"name":"Player 1","type":"human","isBot":false,"chips":19,"bet":1,"stackChips":[9,2,0,0],"betChips":[1,0,0,0],"won":0,"folded":false,"out":false,"card":"Jd"},
+            {"name":"Player 2","type":"human","isBot":false,"chips":17,"bet":3,"stackChips":[7,2,0,0],"betChips":[3,0,0,0],"won":0,"folded":false,"out":false,"card":"Qs"}]}
+```
+`phase` is `betting`, `hand_over` or `match_over`. Cards are rank + suit: `T J Q K A` (T = 10) + `d s c`
+(diamonds, spades, clubs). The GUI maps them to the pictures in `game.gd` (`SUIT_NAMES`, `RANK_NAMES`),
+e.g. `Td` → `Diamond10.png`.
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+**Rules for the team**
+1. Java is the only source of truth. The GUI never computes chips, winners or legal moves; it only shows `legal`.
+2. Adding a bot later: implement `game.PlayerAgent`, return it in `EngineSession.createBot()` under a new
+   name, and put that name in `GameConfig.player_types` (set in `godot/scripts/player_select.gd`).
+3. You can test the engine without Godot: `java -cp godot/engine/leduc-holdem.jar leduc.bridge.Main`,
+   then type commands. Godot's `print()` shows in the Java console as `[godot] ...`, and Java's log shows
+   in Godot's Output panel as `[java] ...` when started with F5.
 
-***
+## Shipping the game (players need Java 17+, not Godot)
+1. Once: in the Godot editor, Editor → Manage Export Templates → Download and Install
+   (the macOS export needs the full templates). The presets are in `godot/export_presets.cfg`.
+2. Run `package.bat`. It builds the jar, exports both versions and zips them:
+   ```
+   dist/LeducHoldem.zip
+   └── LeducHoldem/
+       ├── leduc-holdem.jar                 players start this (double-click or java -jar)
+       ├── README.txt                       from PLAYERS-README.txt
+       └── game/
+           ├── windows/LeducHoldem.exe
+           └── macos/LeducHoldem.app
+   ```
+3. The Launcher picks `game/windows` or `game/macos` from the player's OS. On macOS it also sets the
+   executable flag (lost in a zip made on Windows) and removes the download quarantine of the app,
+   since the app isn't signed with a paid Apple developer account.
+   Opening `LeducHoldem.exe` / `.app` directly also works: it finds `leduc-holdem.jar` a few folders up.
 
-# Editing this README
-
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
-
-## Suggestions for a good README
-
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
-
-## Name
-Choose a self-explaining name for your project.
-
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
-
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+## Pixel art settings (already set in project.godot)
+- Base resolution 640x360, window 1280x720, stretch mode `canvas_items`, aspect `expand`, fractional
+  scaling (fills any window or screen; text is drawn at the real screen resolution so it stays sharp).
+- Default texture filter = Nearest (keeps pixels sharp). Font: PressStart2P at 8 px (use multiples of 8),
+  imported without antialiasing.

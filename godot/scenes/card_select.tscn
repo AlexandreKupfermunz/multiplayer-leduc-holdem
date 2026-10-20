@@ -1,0 +1,61 @@
+[gd_scene format=3 uid="uid://5d8yekp8fhs6"]
+
+[ext_resource type="Script" uid="uid://40hoeth47muq" path="res://scripts/card_select.gd" id="1_8b6yr"]
+
+[node name="CardSelect" type="Control" unique_id=1839514297]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_8b6yr")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=1789459140]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -20.0
+offset_top = -20.0
+offset_right = 20.0
+offset_bottom = 20.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TitleLabel" type="Label" parent="VBoxContainer" unique_id=1737439359]
+layout_mode = 2
+text = "Deck setup"
+
+[node name="RanksRow" type="HBoxContainer" parent="VBoxContainer" unique_id=2144570715]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBoxContainer/RanksRow" unique_id=1698845244]
+layout_mode = 2
+text = "Ranks"
+
+[node name="RanksOption" type="OptionButton" parent="VBoxContainer/RanksRow" unique_id=433413727]
+layout_mode = 2
+
+[node name="SuitsRow" type="HBoxContainer" parent="VBoxContainer" unique_id=1862584567]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="VBoxContainer/SuitsRow" unique_id=1166494880]
+layout_mode = 2
+text = "Suits"
+
+[node name="SuitsOption" type="OptionButton" parent="VBoxContainer/SuitsRow" unique_id=623427607]
+layout_mode = 2
+
+[node name="InfoLabel" type="Label" parent="VBoxContainer" unique_id=111827901]
+layout_mode = 2
+
+[node name="StartButton" type="Button" parent="VBoxContainer" unique_id=40334618]
+layout_mode = 2
+text = "Start"
+
+[node name="BackButton" type="Button" parent="VBoxContainer" unique_id=1347364863]
+layout_mode = 2
+text = "Back"

@@ -1,0 +1,6 @@
+# Copy this file to launcher.properties (in this folder, next to pom.xml and godot/)
+# and put the full path to YOUR Godot 4.7 .exe after "godot=". Quotes and backslashes are fine.
+#   Windows: godot=C:\Users\me\Downloads\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64.exe
+#   macOS:   godot=/Applications/Godot.app
+#   Linux:   godot=/home/me/bin/Godot_v4.7.2-stable_linux.x86_64
+godot=

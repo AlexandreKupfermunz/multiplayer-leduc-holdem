@@ -48,8 +48,13 @@ public class PlaceholderRules implements Rules {
             case CHECK:
                 break; // no chips move
             case CALL:
-                current.bet(highestBet - current.getCurrentBet());
-                state.addToPot(current, highestBet - current.getCurrentBet());
+                // CHANGED (GUI merge): two bugs. (1) the amount was computed again AFTER bet(), when it is
+                // already 0, so the called chips never reached the pot. (2) "break" was missing, so a
+                // call also did a raise (fall-through into case RAISE).
+                int toCall = highestBet - current.getCurrentBet();
+                current.bet(toCall);
+                state.addToPot(current, toCall);
+                break;
             case RAISE:
                 int toPutIn = (highestBet - current.getCurrentBet()) + RAISE_AMOUNT;
                 current.bet(toPutIn);

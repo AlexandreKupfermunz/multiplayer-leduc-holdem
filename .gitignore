@@ -1,0 +1,10 @@
+# Godot cache (rebuilt automatically)
+.godot/
+# Java build output (build.sh / build.bat / Maven)
+out/
+target/
+# everyone has their own Godot path
+launcher.properties
+dist/
+# built by build.sh / build.bat
+godot/engine/*.jar

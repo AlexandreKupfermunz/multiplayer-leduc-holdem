@@ -15,9 +15,12 @@ public class Deck {
             throw new IllegalArgumentException("Invalid deck size");
         }
         cards = new ArrayList<>();
-        for (Suit suit : Suit.values()) {
-            for (Rank rank : Rank.values()) {
-                cards.add(new Card(rank, suit));
+        // CHANGED (GUI merge): the loops went over ALL suits and ranks, so numRanks/numSuits were
+        // ignored and the deck always had 12 cards (J,Q,K,A x 3 suits). Now only the first
+        // numSuits suits and numRanks ranks are used, so Deck(3, 2) is the standard 6-card Leduc deck.
+        for (int s = 0; s < numSuits; s++) {
+            for (int r = 0; r < numRanks; r++) {
+                cards.add(new Card(ranks[r], suits[s]));
             }
         }
     }

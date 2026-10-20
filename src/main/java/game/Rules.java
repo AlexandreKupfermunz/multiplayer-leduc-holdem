@@ -18,4 +18,11 @@ public interface Rules {
     boolean isBettingRoundOver(GameState state);
 
     Player determineWinner(GameState state);
+
+    // CHANGED (GUI merge): added so a tie can split the pot. contenders = the players that can win
+    // this (part of the) pot. The default keeps old Rules classes (PlaceholderRules) working.
+    default List<Player> determineWinners(GameState state, List<Player> contenders) {
+        Player winner = determineWinner(state);
+        return contenders.contains(winner) ? List.of(winner) : contenders;
+    }
 }
