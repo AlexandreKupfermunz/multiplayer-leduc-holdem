@@ -24,8 +24,6 @@ public class GameState {
     private Round round;
     private int actionsThisRound;
     private int ante;
-    // CHANGED (GUI merge): added, LeducRules needs it to allow at most 2 raises per betting round
-    private int raisesThisRound;
 
     public GameState(List<Player> players, int numRanks, int numSuits) {
         this(players, numRanks, numSuits, new Random());
@@ -49,27 +47,9 @@ public class GameState {
         deck.shuffle();
         communityCard = null;
         potTotal = 0;
-        pot.reset(); // CHANGED (GUI merge): the Pot object kept the chips of all previous hands
         round = Round.PRETURN;
         currentPlayerIndex = firstPlayerIndex;
         actionsThisRound = 0;
-        raisesThisRound = 0; // CHANGED (GUI merge): see raisesThisRound
-    }
-
-    // CHANGED (GUI merge): added. The second betting round now starts again with the player who
-    // started the hand (standard Leduc), instead of continuing from where round 1 stopped.
-    public void startRoundFromFirstPlayer() {
-        currentPlayerIndex = firstPlayerIndex;
-        skipFoldedPlayers();
-    }
-
-    // CHANGED (GUI merge): added, counts raises so LeducRules can cap them
-    public int getRaisesThisRound() {
-        return raisesThisRound;
-    }
-
-    public void incrementRaisesThisRound() {
-        raisesThisRound++;
     }
 
     // when moving from preturn to postturn -> counter starts over
@@ -155,7 +135,6 @@ public class GameState {
 
     public void setRound(Round round) {
         this.round = round;
-        raisesThisRound = 0; // CHANGED (GUI merge): every betting round has its own raise limit
     }
 
     public boolean onlyOnePlayerLeft() {

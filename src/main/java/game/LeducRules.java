@@ -15,9 +15,6 @@ public class LeducRules implements Rules {
     //raise size is fixed per round: smaller preflop, bigger postflop
     private static final int RAISE_MULTIPLIER_PRETURN = 2;
     private static final int RAISE_MULTIPLIER_POSTTURN = 4;
-    // CHANGED (GUI merge): standard Leduc allows at most 2 raises per betting round.
-    // Without it two players could keep raising until someone runs out of chips.
-    public static final int MAX_RAISES_PER_ROUND = 2;
 
     @Override
     public List<Action> getLegalActions(GameState state) {
@@ -25,13 +22,6 @@ public class LeducRules implements Rules {
         int highestBet = highestActiveBet(state);
         int toCall = highestBet - current.getCurrentBet();
         List<Action> actions = new ArrayList<>();
-
-        // CHANGED (GUI merge): a player who is all-in (0 chips left) has nothing to decide,
-        // they can only wait for the showdown
-        if (current.getChips() == 0) {
-            actions.add(Action.CHECK);
-            return actions;
-        }
 
         actions.add(Action.FOLD);
 
@@ -43,8 +33,7 @@ public class LeducRules implements Rules {
         }
 
         int raiseAmount = getRaiseAmount(state);
-        if (current.getChips() >= toCall + raiseAmount
-                && state.getRaisesThisRound() < MAX_RAISES_PER_ROUND) { // CHANGED (GUI merge): raise cap
+        if (current.getChips() >= toCall + raiseAmount) {
             actions.add(Action.RAISE);
         }
 
@@ -60,9 +49,7 @@ public class LeducRules implements Rules {
         switch (action) {
             case FOLD:
                 current.fold();
-                // CHANGED (GUI merge): a fold no longer counts as an action. isBettingRoundOver() compares
-                // the actions with the number of players still in the hand, and the folder isn't counted
-                // there any more. With 3 players "P1 folds, P2 checks" ended the round before P3 could act.
+                state.incrementActionsThisRound();
                 break;
 
             case CHECK:
@@ -82,7 +69,6 @@ public class LeducRules implements Rules {
                 int totalToPutIn = toCall + raiseAmount;
                 current.bet(totalToPutIn);
                 state.addToPot(current, totalToPutIn);
-                state.incrementRaisesThisRound(); // CHANGED (GUI merge): raise cap
                 //as there are 3-players, raise means everyone else needs to react again,so we restart the action counter for this round
                 state.resetActionsThisRound();
                 state.incrementActionsThisRound(); //counts the raiser own action
@@ -121,27 +107,6 @@ public class LeducRules implements Rules {
             }
         }
         //NOTE: if two players tie exactly, this picks the first one found, Leduc rules would split the pot on a tie (not handled yet)
-        // CHANGED (GUI merge): ties are now handled by determineWinners() below, which GameFlow uses
-        return best;
-    }
-
-    // CHANGED (GUI merge): added. Returns ALL players with the best hand among the contenders,
-    // so GameFlow can split the pot on a tie (and pay side pots, see GameFlow).
-    @Override
-    public List<Player> determineWinners(GameState state, List<Player> contenders) {
-        Card community = state.getCommunityCard();
-        List<Player> best = new ArrayList<>();
-        int bestScore = -1;
-        for (Player p : contenders) {
-            int score = handStrength(p, community);
-            if (score > bestScore) {
-                bestScore = score;
-                best.clear();
-            }
-            if (score == bestScore) {
-                best.add(p);
-            }
-        }
         return best;
     }
 
@@ -156,8 +121,7 @@ public class LeducRules implements Rules {
         return hole.getRank().getValue();
     }
 
-    // CHANGED (GUI merge): was private, now public so the GUI can show "Raise 2" on the button
-    public int getRaiseAmount(GameState state){
+    private int getRaiseAmount(GameState state){      
     if (state.getRound() == GameState.Round.PRETURN) {
             return RAISE_MULTIPLIER_PRETURN * state.getAnte();
         }
@@ -187,9 +151,7 @@ public class LeducRules implements Rules {
     private boolean allActiveBetsEqual(GameState state) {
         int highest = highestActiveBet(state);
         for (Player p : state.getPlayers()) {
-            // CHANGED (GUI merge): an all-in player (0 chips) can't put in more, so they don't have to
-            // match the others. Before, their lower bet never "matched" and the betting round never ended.
-            if (p.isFolded() || p.getChips() == 0) {
+            if (p.isFolded()) {
                 continue;
             }
             // a player who is all-in cannot add more chips, so they must not keep the round open forever

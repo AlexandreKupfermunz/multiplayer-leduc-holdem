@@ -5,11 +5,7 @@ import objects.Card;
 import objects.GameState;
 import objects.Player;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.TreeSet;
 
 public class GameFlow {
 
@@ -55,7 +51,6 @@ public class GameFlow {
             state.setCommunityCard(state.getDeck().deal());
             state.setRound(GameState.Round.POSTTURN);
             state.resetActionsThisRound();
-            state.startRoundFromFirstPlayer(); // CHANGED (GUI merge): round 2 starts with the first player again
             runBettingRound();
         }
 
@@ -127,49 +122,9 @@ public class GameFlow {
                 if (p.isFolded()) continue; // use if (p.getHands().getCards().isEmpty()) continue; for debugging since folded cards will be visible then
                 System.out.println(p.getName() + " had " + p.getHand().getCards());
             }
-            // CHANGED (GUI merge): was "winner = rules.determineWinner(state)" + winner takes the whole pot.
-            // That gave the whole pot to one player on a tie, and gave an all-in player chips they never
-            // matched. payShowdown() splits ties and pays side pots.
-            payShowdown();
-            return;
+            winner = rules.determineWinner(state);
+            System.out.println(winner.getName() + " wins showdown, pot = " + state.getPotTotal());
         }
         winner.addChips(state.getPotTotal());
-    }
-
-    // CHANGED (GUI merge): added.
-    // The pot is paid in layers ("side pots"): every layer goes to the best hand among the players who
-    // put at least that much in. A player who went all-in for 3 chips can only win 3 chips from each
-    // opponent. Equal hands share a layer (an odd chip goes to the first winner).
-    // Without any all-in this is simply: the best hand takes the whole pot, ties split it.
-    private void payShowdown() {
-        List<Player> players = state.getPlayers();
-        TreeSet<Integer> levels = new TreeSet<>();
-        for (Player p : players) {
-            if (p.getCurrentBet() > 0) levels.add(p.getCurrentBet());
-        }
-        Map<Player, Integer> winnings = new LinkedHashMap<>();
-        int previous = 0;
-        for (int level : levels) {
-            int layer = 0;
-            List<Player> contenders = new ArrayList<>();
-            List<Player> payers = new ArrayList<>();
-            for (Player p : players) {
-                layer += Math.min(p.getCurrentBet(), level) - Math.min(p.getCurrentBet(), previous);
-                if (p.getCurrentBet() >= level) {
-                    payers.add(p);
-                    if (!p.isFolded()) contenders.add(p);
-                }
-            }
-            // nobody still in the hand reached this level (the only player who did folded later):
-            // the chips go back to whoever put them in
-            List<Player> winners = contenders.isEmpty() ? payers : rules.determineWinners(state, contenders);
-            for (int i = 0; i < winners.size(); i++) {
-                int share = layer / winners.size() + (i < layer % winners.size() ? 1 : 0);
-                winners.get(i).addChips(share);
-                winnings.merge(winners.get(i), share, Integer::sum);
-            }
-            previous = level;
-        }
-        winnings.forEach((p, amount) -> System.out.println(p.getName() + " wins " + amount + " at showdown"));
     }
 }
