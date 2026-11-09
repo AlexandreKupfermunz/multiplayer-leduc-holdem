@@ -185,16 +185,18 @@ public class LeducRules implements Rules {
     }
 
     private boolean allActiveBetsEqual(GameState state) {
-        int reference = -1;
+        int highest = highestActiveBet(state);
         for (Player p : state.getPlayers()) {
             // CHANGED (GUI merge): an all-in player (0 chips) can't put in more, so they don't have to
             // match the others. Before, their lower bet never "matched" and the betting round never ended.
             if (p.isFolded() || p.getChips() == 0) {
                 continue;
             }
-            if (reference == -1) {
-                reference = p.getCurrentBet();
-            } else if (p.getCurrentBet() != reference) {
+            // a player who is all-in cannot add more chips, so they must not keep the round open forever
+            if (p.getChips() == 0) {
+                continue;
+            }
+            if (p.getCurrentBet() != highest) {
                 return false;
             }
         }

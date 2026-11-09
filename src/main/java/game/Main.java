@@ -27,7 +27,7 @@ public class Main {
         PlayerAgent[] agents = new PlayerAgent[numPlayers];
         for (int i=0; i < numPlayers; i++) {
             players.add(new Player(names[i], 20));
-            agents[i] = new RandomAgent();
+            agents[i] = askAgent(in, names[i]);
         }
 
         GameState state = new GameState(players, numRanks, numSuits);
@@ -43,7 +43,17 @@ public class Main {
         }
     }
 
-    // CHANGED (GUI merge): no longer used (ranks/suits are now asked with askIntBetween), kept for later
+    private static PlayerAgent askAgent(Scanner in, String playerName) {
+        while (true) {
+            System.out.print("Who controls " + playerName + "? (human, greedy or random): ");
+            String s = in.nextLine().trim().toLowerCase();
+            if (s.equals("human") || s.equals("h")) return new HumanAgent(in);
+            if (s.equals("greedy") || s.equals("g")) return new GreedyAgent();
+            if (s.equals("random") || s.equals("r")) return new RandomAgent();
+            System.out.println("Please answer human, greedy or random");
+        }
+    }
+
     private static boolean yesOrNo(Scanner in, String prompt) {
         while (true) {
             System.out.print(prompt);
