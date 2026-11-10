@@ -6,17 +6,24 @@ leduc-holdem/
 ├── src/main/java/
 │   ├── game/                    the team's code: GameFlow, LeducRules, Rules, AnteSchedule, agents, console Main
 │   ├── objects/                 the team's code: GameState, Player, Deck, Card, Hand, Pot, Rank, Suit, Action
+│   ├── bots/                    BotRegistry (the list of bots) + HumanLikeAgent (plays like an average human)
+│   ├── testing/                 BotTester: plays thousands of games without the GUI -> see README_BOTS.md
 │   └── leduc/
 │       ├── Launcher.java        <- START THE GAME HERE
 │       └── bridge/              connects the team's engine to the GUI (GuiMatch, EngineSession, Main)
 ├── godot/                       Godot 4.7 GUI: only shows the state and sends clicks
 │   ├── scenes/                  main_menu → player_select (players) → card_select (deck) → game; rules, settings
 │   ├── scripts/                 JavaBridge.gd (link to Java), game_config.gd (menu choices), one script per scene
-│   └── assets/                  cards (SpadeK.png ...), chips (Tokken25Stack3.png ...), fonts, theme.tres
+│   └── assets/                  cards (SpadeK.png ...), fonts, theme.tres
 ├── build.sh / build.bat         compile -> godot/engine/leduc-holdem.jar
+├── test-bots.sh / test-bots.bat build + run the bot tester (README_BOTS.md)
+├── README_BOTS.md               how to add a bot, how to test it, the human reference and its sources
 ├── CHANGES.md                   what was changed in the team's code, and why
 └── launcher.properties.example  copy to launcher.properties and set your Godot path
 ```
+
+**Phase 2 (bots):** see [README_BOTS.md](README_BOTS.md). Add your bot with one line in
+`bots/BotRegistry.java`, then run `test-bots.bat --bots yourbot`.
 
 ## Run it
 1. Install a JDK (17+) and Godot 4.7.
@@ -46,7 +53,7 @@ a human seat waits for the GUI's buttons, and a bot seat lets the real bot (`Ran
 
 | Command (one line) | Meaning |
 |---|---|
-| `new human human ranks=3 suits=2 anteevery=0 chips=20` | new match, one type per seat (2 to 4; the GUI only sends `human`, the engine also knows `randombot`). Options: `ranks=3/4/5` (J Q K, + A, + 10), `suits=2/3` (Diamonds + Spades, + Clubs), `anteevery=N` raises the ante (1,2,3,5,10) every N hands (0 = never), `chips=N` starting chips (max 100) |
+| `new human human ranks=3 suits=2 anteevery=0 chips=20` | new match, one type per seat (2 to 4; the GUI only sends `human`, the engine also knows `randombot`). Options: `ranks=3/4/5` (J Q K, + A, + 10), `suits=2/3` (Diamonds + Spades, + Clubs), `anteevery=N` raises the ante (1,2,3,5,10,20) every N hands (0 = never), `chips=N` starting chips |
 | `act fold` `act check` `act call` `act raise` | move of the human whose turn it is |
 | `bot` | the bot whose turn it is plays (Godot sends it after 0.8 s so it doesn't feel instant) |
 | `next` | deal the next hand |
@@ -56,8 +63,8 @@ Java answers each command with one line of JSON:
 ```json
 {"type":"state","phase":"betting","hand":1,"ante":1,"round":1,"pot":4,"current":0,"botTurn":false,
  "board":null,"toCall":2,"raiseSize":2,"event":"Player 2 raises by 2","legal":["fold","call","raise"],
- "players":[{"name":"Player 1","type":"human","isBot":false,"chips":19,"bet":1,"stackChips":[9,2,0,0],"betChips":[1,0,0,0],"won":0,"folded":false,"out":false,"card":"Jd"},
-            {"name":"Player 2","type":"human","isBot":false,"chips":17,"bet":3,"stackChips":[7,2,0,0],"betChips":[3,0,0,0],"won":0,"folded":false,"out":false,"card":"Qs"}]}
+ "players":[{"name":"Player 1","type":"human","isBot":false,"chips":19,"bet":1,"won":0,"folded":false,"out":false,"card":"Jd"},
+            {"name":"Player 2","type":"human","isBot":false,"chips":17,"bet":3,"won":0,"folded":false,"out":false,"card":"Qs"}]}
 ```
 `phase` is `betting`, `hand_over` or `match_over`. Cards are rank + suit: `T J Q K A` (T = 10) + `d s c`
 (diamonds, spades, clubs). The GUI maps them to the pictures in `game.gd` (`SUIT_NAMES`, `RANK_NAMES`),
@@ -71,26 +78,17 @@ e.g. `Td` → `Diamond10.png`.
    then type commands. Godot's `print()` shows in the Java console as `[godot] ...`, and Java's log shows
    in Godot's Output panel as `[java] ...` when started with F5.
 
-## Shipping the game (players need Java 17+, not Godot)
-1. Once: in the Godot editor, Editor → Manage Export Templates → Download and Install
-   (the macOS export needs the full templates). The presets are in `godot/export_presets.cfg`.
-2. Run `package.bat`. It builds the jar, exports both versions and zips them:
+## Shipping the game (no Godot editor needed)
+1. In Godot: Project → Export, add your platform (install the export templates once), set the
+   file name to `LeducHoldem` (`LeducHoldem.exe` on Windows) and enable *Embed PCK*.
+2. Make this folder:
    ```
-   dist/LeducHoldem.zip
-   └── LeducHoldem/
-       ├── leduc-holdem.jar                 players start this (double-click or java -jar)
-       ├── README.txt                       from PLAYERS-README.txt
-       └── game/
-           ├── windows/LeducHoldem.exe
-           └── macos/LeducHoldem.app
+   dist/
+   ├── leduc-holdem.jar
+   └── game/LeducHoldem.exe      (or LeducHoldem.x86_64 / LeducHoldem.app)
    ```
-3. The Launcher picks `game/windows` or `game/macos` from the player's OS. On macOS it also sets the
-   executable flag (lost in a zip made on Windows) and removes the download quarantine of the app,
-   since the app isn't signed with a paid Apple developer account.
-   Opening `LeducHoldem.exe` / `.app` directly also works: it finds `leduc-holdem.jar` a few folders up.
+3. Players run `java -jar leduc-holdem.jar`. The Launcher finds `game/` automatically.
 
 ## Pixel art settings (already set in project.godot)
-- Base resolution 640x360, window 1280x720, stretch mode `canvas_items`, aspect `expand`, fractional
-  scaling (fills any window or screen; text is drawn at the real screen resolution so it stays sharp).
-- Default texture filter = Nearest (keeps pixels sharp). Font: PressStart2P at 8 px (use multiples of 8),
-  imported without antialiasing.
+- Base resolution 640x360, window 1280x720, stretch mode `viewport`, integer scaling.
+- Default texture filter = Nearest (keeps pixels sharp). Font: PressStart2P at 8 px (use multiples of 8).

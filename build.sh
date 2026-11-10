@@ -3,6 +3,6 @@
 set -e
 cd "$(dirname "$0")"
 rm -rf out && mkdir -p out
-javac --release 17 -encoding UTF-8 -d out $(find src/main/java -name '*.java')
+javac -encoding UTF-8 -d out $(find src/main/java -name '*.java')
 jar --create --file godot/engine/leduc-holdem.jar --main-class leduc.Launcher -C out .
 echo "Built godot/engine/leduc-holdem.jar"

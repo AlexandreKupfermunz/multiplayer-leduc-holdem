@@ -8,11 +8,11 @@ import java.util.concurrent.TimeUnit;
 
 import game.AnteSchedule;
 import game.GameFlow;
+import game.HandObserver;
 import game.LeducRules;
 import game.PlayerAgent;
 import objects.Action;
 import objects.Card;
-import objects.Chips;
 import objects.GameState;
 import objects.Player;
 import objects.Rank;
@@ -30,7 +30,7 @@ import objects.Suit;
  */
 class GuiMatch {
     /** The ante levels of the console version (game.Main). */
-    static final int[] ANTE_LEVELS = {1, 2, 3, 5, 10};
+    static final int[] ANTE_LEVELS = {1, 2, 3, 5, 10, 20};
 
     private enum Waiting { NOTHING, HUMAN, BOT, NEXT_HAND, MATCH_OVER }
 
@@ -189,7 +189,7 @@ class GuiMatch {
     }
 
     /** Shared by HumanSeat and BotSeat: show the table, wait for the GUI, return the move. */
-    private Action ask(int seat, List<Action> legalActions, PlayerAgent bot) {
+    private Action ask(int seat, List<Action> legalActions, PlayerAgent bot, GameState view) {
         if (state.getRound() != lastRound) {
             event += " - public card revealed";
             lastRound = state.getRound();
@@ -207,7 +207,7 @@ class GuiMatch {
         legal = List.of();
         Action chosen = bot == null
                 ? Action.valueOf(command.split("\\s+")[1].toUpperCase())
-                : bot.chooseAction(state, legalActions);
+                : bot.chooseAction(view, legalActions); // the bot only gets its own view of the table
         if (!legalActions.contains(chosen)) throw new IllegalStateException(me.getName() + " chose illegal " + chosen);
         event = me.getName() + " " + switch (chosen) {
             case FOLD -> "folds";
@@ -224,20 +224,25 @@ class GuiMatch {
         HumanSeat(int seat) { this.seat = seat; }
 
         @Override
-        public Action chooseAction(GameState s, List<Action> legalActions) {
-            return ask(seat, legalActions, null);
+        public Action chooseAction(GameState view, List<Action> legalActions) {
+            return ask(seat, legalActions, null, view);
         }
     }
 
-    private class BotSeat implements PlayerAgent {
+    private class BotSeat implements PlayerAgent, HandObserver {
         private final int seat;
         private final PlayerAgent bot;
 
         BotSeat(int seat, PlayerAgent bot) { this.seat = seat; this.bot = bot; }
 
         @Override
-        public Action chooseAction(GameState s, List<Action> legalActions) {
-            return ask(seat, legalActions, bot);
+        public Action chooseAction(GameState view, List<Action> legalActions) {
+            return ask(seat, legalActions, bot, view);
+        }
+
+        @Override
+        public void handFinished(GameState view, int mySeat) {
+            if (bot instanceof HandObserver observer) observer.handFinished(view, mySeat); // learning bots
         }
     }
 
@@ -287,8 +292,6 @@ class GuiMatch {
               .append(",\"isBot\":").append(isBot[i])
               .append(",\"chips\":").append(p.getChips())
               .append(",\"bet\":").append(p.getCurrentBet())
-              .append(",\"stackChips\":").append(chipsJson(p.getChips()))
-              .append(",\"betChips\":").append(chipsJson(p.getCurrentBet()))
               .append(",\"won\":").append(betting ? 0 : won[i])
               .append(",\"folded\":").append(p.isFolded() && !cards.isEmpty())
               .append(",\"out\":").append(out)
@@ -297,14 +300,6 @@ class GuiMatch {
         }
         sb.append("]}");
         return sb.toString();
-    }
-
-    /** Number of 1, 5, 10 and 25 chips for an amount, e.g. 100 -> [10,4,2,2]. The GUI draws the stacks. */
-    static String chipsJson(int amount) {
-        int[] counts = Chips.breakdown(amount);
-        StringBuilder sb = new StringBuilder("[");
-        for (int i = 0; i < counts.length; i++) sb.append(i > 0 ? "," : "").append(counts[i]);
-        return sb.append(']').toString();
     }
 
     /** "Ks" = King of spades. Ranks T(=10) J Q K A, suits d (diamonds) s (spades) c (clubs). The GUI picks the picture. */

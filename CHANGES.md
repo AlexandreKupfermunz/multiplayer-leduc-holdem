@@ -74,3 +74,24 @@ Rules screen updated.
   everyone gets their turn in round 1, the best hand wins (10 lowest, pair wins), and no match hangs.
 - The full GUI in Godot 4.7.2, started from the Java Launcher: menu → 4 players → deck setup
   (5 ranks, 3 suits) → hot-seat game with pass screen, split pots, rising ante.
+
+## Phase 2: testing environment for the bots
+
+New code (nothing of the team's is replaced): `bots/BotRegistry.java`, `bots/HumanLikeAgent.java`,
+`game/HandObserver.java`, `testing/` (BotTester, MatchRunner, TestConfig, BotStats),
+`test-bots.sh` / `test-bots.bat`, `.vscode/launch.json`, `README_BOTS.md`.
+
+Changes in the team's files (all marked `// CHANGED (testing env):` in the code):
+
+| File | Change | Why |
+|------|--------|-----|
+| `objects/GameState.java` | New `viewFor(seat)`: a copy of the table with only what that player may see (own card; the other cards only at the showdown; a shuffled deck of the unseen cards) | Bots used to get the real `GameState`: they could read the other players' cards and the deck, or break the game by calling `deal()`/`bet()`. Tested with a cheating bot: it saw 0 cards and its changes had no effect. |
+| `objects/GameState.java` | Keeps its `Random` and shuffles the deck with it; new `getNumRanks()` / `getNumSuits()` | Same seed = same cards, so every bot is tested on exactly the same deals. Bots need the deck size. |
+| `objects/Deck.java` | New `shuffle(Random)` and `remove(Card)` | Used by the two points above. `shuffle()` without a parameter still works. |
+| `game/GameFlow.java` | Bots get `state.viewFor(seat)` instead of `state`; after each hand, bots that implement `HandObserver` get `handFinished(...)` | Fair play, and learning bots can learn from the results. |
+| `leduc/bridge/*` | The GUI's bots come from `BotRegistry`; a bot seat passes the view and forwards `handFinished` | A bot added for testing can also play in the GUI. |
+
+Tested: every preset with `random` and `humanlike` (humanlike vs itself wins its fair share with 2, 3 and 4
+players); a rule-based bot loaded by class name; a bot that cheats, throws exceptions and makes illegal moves;
+the GUI protocol; 1,500 random matches with humans and human-like bots (no chips lost, the right winners);
+the console version.

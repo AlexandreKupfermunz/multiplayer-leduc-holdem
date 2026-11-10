@@ -8,7 +8,7 @@ var num_ranks: int = 3         # 3 = J Q K, 4 = + A, 5 = + 10   (chosen in card_
 var num_suits: int = 2         # 2 = Diamonds + Spades, 3 = + Clubs
 
 # Other options of the team's engine (same as the console version, game/Main.java)
-var ante_every: int = 0        # the ante goes up (1, 2, 3, 5, 10) every N hands; 0 = it stays 1
+var ante_every: int = 0        # the ante goes up (1, 2, 3, 5, 10, 20) every N hands; 0 = it stays 1
 var starting_chips: int = 20
 
 

@@ -1,5 +1,6 @@
 package objects;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Random; 
 
@@ -26,6 +27,8 @@ public class GameState {
     private int ante;
     // CHANGED (GUI merge): added, LeducRules needs it to allow at most 2 raises per betting round
     private int raisesThisRound;
+    // CHANGED (testing env): kept, so the deck is shuffled with it (reproducible deals for the bot tester)
+    private final Random random;
 
     public GameState(List<Player> players, int numRanks, int numSuits) {
         this(players, numRanks, numSuits, new Random());
@@ -39,6 +42,7 @@ public class GameState {
         this.pot = new Pot();
         this.firstPlayerIndex = random.nextInt(players.size());
         this.ante = 1;
+        this.random = random; // CHANGED (testing env)
     }
 
     public void resetForNewHand() {
@@ -46,7 +50,7 @@ public class GameState {
             p.resetForNewHand();
         }
         deck = new Deck(numRanks, numSuits);
-        deck.shuffle();
+        deck.shuffle(random); // CHANGED (testing env): was deck.shuffle(), now uses the state's Random
         communityCard = null;
         potTotal = 0;
         pot.reset(); // CHANGED (GUI merge): the Pot object kept the chips of all previous hands
@@ -61,6 +65,56 @@ public class GameState {
     public void startRoundFromFirstPlayer() {
         currentPlayerIndex = firstPlayerIndex;
         skipFoldedPlayers();
+    }
+
+    // CHANGED (testing env): added.
+    // A COPY of the table as the player in `seat` is allowed to see it. GameFlow gives this to the bots
+    // instead of the real GameState, so a bot:
+    //  - cannot see the other players' cards (except at the showdown, where they are shown) or the deck order,
+    //  - cannot change the real game by accident (e.g. by calling getDeck().deal() or bet()).
+    // The copy's deck holds the cards this player has NOT seen, shuffled: a bot can deal from it to
+    // simulate possible outcomes (e.g. MCTS) without cheating.
+    public GameState viewFor(int seat) {
+        List<Player> copies = new ArrayList<>();
+        for (int i = 0; i < players.size(); i++) {
+            Player p = players.get(i);
+            Player c = new Player(p.getName(), p.getChips() + p.getCurrentBet());
+            c.bet(p.getCurrentBet());
+            if (p.isFolded()) c.fold();
+            boolean visible = i == seat || (round == Round.SHOWDOWN && !p.isFolded());
+            if (visible) {
+                for (Card card : p.getHand().getCards()) c.getHand().addCard(card);
+            }
+            copies.add(c);
+        }
+        GameState view = new GameState(copies, numRanks, numSuits, new Random());
+        view.deck = new Deck(numRanks, numSuits);
+        for (Player c : copies) {
+            for (Card card : c.getHand().getCards()) view.deck.remove(card);
+        }
+        if (communityCard != null) view.deck.remove(communityCard);
+        view.deck.shuffle(view.random);
+        for (Player c : copies) {
+            if (c.getCurrentBet() > 0) view.pot.addChips(c.getCurrentBet(), c);
+        }
+        view.communityCard = communityCard;
+        view.potTotal = potTotal;
+        view.currentPlayerIndex = currentPlayerIndex;
+        view.firstPlayerIndex = firstPlayerIndex;
+        view.round = round;
+        view.actionsThisRound = actionsThisRound;
+        view.ante = ante;
+        view.raisesThisRound = raisesThisRound;
+        return view;
+    }
+
+    // CHANGED (testing env): added, bots need to know which cards can be in the deck
+    public int getNumRanks() {
+        return numRanks;
+    }
+
+    public int getNumSuits() {
+        return numSuits;
     }
 
     // CHANGED (GUI merge): added, counts raises so LeducRules can cap them

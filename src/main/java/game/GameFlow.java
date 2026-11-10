@@ -60,6 +60,7 @@ public class GameFlow {
         }
 
         resolveShowdownAndPayout();
+        notifyObservers(); // CHANGED (testing env): see HandObserver
         state.rotateFirstPlayer();
     }
 
@@ -82,6 +83,16 @@ public class GameFlow {
             if (p.getChips() >= nextAnte) n++;
         }
         return n;
+    }
+
+    // CHANGED (testing env): added. Bots that implement HandObserver are told how the hand ended
+    // (chips won or lost, cards shown at the showdown), e.g. to learn about their opponents.
+    private void notifyObservers() {
+        for (int i = 0; i < agents.length; i++) {
+            if (agents[i] instanceof HandObserver observer) {
+                observer.handFinished(state.viewFor(i), i);
+            }
+        }
     }
 
     // the steps
@@ -107,7 +118,9 @@ public class GameFlow {
             PlayerAgent agent = agents[state.getCurrentPlayerIndex()];
 
             List<Action> legalActions = rules.getLegalActions(state);
-            Action chosen = agent.chooseAction(state, legalActions);
+            // CHANGED (testing env): the bot gets a copy of the table with only what it may see
+            // (its own card, not the others'), instead of the real GameState. See GameState.viewFor().
+            Action chosen = agent.chooseAction(state.viewFor(state.getCurrentPlayerIndex()), legalActions);
 
             System.out.println(current.getName() + " -> " + chosen);
             rules.applyAction(state, chosen);

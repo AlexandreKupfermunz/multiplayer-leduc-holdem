@@ -3,19 +3,19 @@ package leduc.bridge;
 import java.util.ArrayList;
 import java.util.List;
 
+import bots.BotRegistry;
 import game.PlayerAgent;
-import game.RandomAgent;
 
 /**
  * Turns one GUI command into one JSON reply. Used by both entry points:
  * {@link leduc.Launcher} (Java starts Godot) and {@link Main} (Godot starts Java).
  *
  *   new <type> <type> [...] [options]   start a match, one player type per seat (2 to 4 seats):
- *                                       human, randombot      e.g. "new human randombot"
+ *                                       human, or a bot from bots.BotRegistry  e.g. "new human humanlike"
  *       options (all optional):  ranks=3|4|5      3 = J Q K, 4 adds the Ace, 5 adds the 10
  *                                suits=2|3        2 = Diamonds + Spades, 3 adds Clubs
- *                                anteevery=N      the ante goes up every N hands (1,2,3,5,10), 0 = never
- *                                chips=N          starting chips (default 20, at most 100)
+ *                                anteevery=N      the ante goes up every N hands (1,2,3,5,10,20), 0 = never
+ *                                chips=N          starting chips (default 20, like the console version)
  *   act <fold|check|call|raise>         move of the human whose turn it is
  *   bot                                 let the bot whose turn it is play (the GUI sends this after a short delay)
  *   next                                deal the next hand
@@ -32,15 +32,16 @@ public class EngineSession {
     private GuiMatch match;
 
     /**
-     * Maps the player types from the menu to computer players; null = a human.
-     * To add a bot: implement game.PlayerAgent, add its name here (lowercase) and in
-     * TYPES in godot/scripts/player_select.gd.
+     * Maps the player types from the menu to computer players; null = a real human at the computer.
+     * Every other type is a bot from bots.BotRegistry (the same list the bot tester uses), so a bot
+     * added there can be used in the GUI by sending its name, e.g. "new human humanlike".
+     * ("randombot" is kept as the old name of the random bot.)
      */
     static PlayerAgent createBot(String type) {
         return switch (type) {
             case "human" -> null;
-            case "randombot" -> new RandomAgent(); // the team's baseline agent
-            default -> throw new IllegalArgumentException("Unknown player type: " + type);
+            case "randombot" -> BotRegistry.create("random");
+            default -> BotRegistry.create(type);
         };
     }
 
@@ -89,7 +90,7 @@ public class EngineSession {
                 case "ranks" -> ranks = value;
                 case "suits" -> suits = value;
                 case "anteevery" -> anteEvery = value;
-                case "chips" -> chips = Math.min(value, 100);
+                case "chips" -> chips = value;
                 default -> throw new IllegalArgumentException("Unknown option: " + key);
             }
         }

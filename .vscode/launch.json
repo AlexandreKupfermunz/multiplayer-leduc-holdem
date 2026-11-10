@@ -1,0 +1,38 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Play the game (Launcher)",
+            "request": "launch",
+            "mainClass": "leduc.Launcher"
+        },
+        {
+            "type": "java",
+            "name": "Bot tester: standard",
+            "request": "launch",
+            "mainClass": "testing.BotTester",
+            "args": "--preset standard"
+        },
+        {
+            "type": "java",
+            "name": "Bot tester: all presets (suite)",
+            "request": "launch",
+            "mainClass": "testing.BotTester",
+            "args": "--suite"
+        },
+        {
+            "type": "java",
+            "name": "Bot tester: help",
+            "request": "launch",
+            "mainClass": "testing.BotTester",
+            "args": "--help"
+        },
+        {
+            "type": "java",
+            "name": "Console game (no GUI)",
+            "request": "launch",
+            "mainClass": "game.Main"
+        }
+    ]
+}

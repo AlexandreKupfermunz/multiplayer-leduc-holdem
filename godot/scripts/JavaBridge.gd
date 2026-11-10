@@ -75,14 +75,6 @@ func _read_own_stdin() -> void:
 func _jar_path() -> String:
 	if OS.has_feature("editor"):
 		return ProjectSettings.globalize_path("res://engine/" + JAR_NAME)
-	# Exported game opened directly (double-click) instead of through the jar: look for the jar
-	# next to the game and a few folders up, e.g. game/windows/LeducHoldem.exe -> ../../leduc-holdem.jar
-	# or game/macos/LeducHoldem.app/Contents/MacOS/LeducHoldem -> 5 folders up.
-	var dir := OS.get_executable_path().get_base_dir()
-	for i in 6:
-		if FileAccess.file_exists(dir.path_join(JAR_NAME)):
-			return dir.path_join(JAR_NAME)
-		dir = dir.get_base_dir()
 	return OS.get_executable_path().get_base_dir().path_join(JAR_NAME)
 
 

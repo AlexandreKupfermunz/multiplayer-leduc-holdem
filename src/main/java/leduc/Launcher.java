@@ -23,9 +23,7 @@ import leduc.bridge.EngineSession;
  * to Godot's stdin. Everything runs locally, there is no server.
  *
  * Where the GUI is looked up, in this order:
- *  1. an exported game next to the jar or working dir: game/windows/LeducHoldem.exe,
- *     game/macos/LeducHoldem.app or game/linux/LeducHoldem.x86_64 (the folder of the player's OS),
- *     or directly in game/. package.bat builds this folder with the Windows and macOS versions.
+ *  1. an exported game: game/LeducHoldem(.exe | .x86_64 | .app) next to the jar or working dir
  *  2. the Godot project (godot/project.godot) opened with the Godot editor binary, found via
  *     --godot=PATH argument, the GODOT environment variable, godot=PATH in launcher.properties,
  *     or "godot" on the PATH
@@ -73,10 +71,8 @@ public class Launcher {
         Set<File> bases = baseDirs();
 
         for (File base : bases) {
-            for (File dir : List.of(new File(base, "game/" + osFolder()), new File(base, "game"))) {
-                File exported = findExportedGame(dir);
-                if (exported != null) return new ArrayList<>(List.of(exported.getPath()));
-            }
+            File exported = findExportedGame(new File(base, "game"));
+            if (exported != null) return new ArrayList<>(List.of(exported.getPath()));
         }
 
         File project = null;
@@ -126,48 +122,15 @@ public class Launcher {
         return path;
     }
 
-    /** "windows", "macos" or "linux": the folder under game/ with the export for this computer. */
-    private static String osFolder() {
-        String os = System.getProperty("os.name").toLowerCase();
-        if (os.contains("win")) return "windows";
-        if (os.contains("mac")) return "macos";
-        return "linux";
-    }
-
     private static File findExportedGame(File dir) {
-        // Godot names the macOS app after the project ("Leduc Hold'em.app"), so take any .app here
-        File[] apps = dir.listFiles(f -> f.isDirectory() && f.getName().endsWith(".app"));
-        if (apps != null && apps.length > 0) {
-            File app = apps[0];
-            File binary = new File(macBinary(app.getPath()));
-            prepareMacApp(app, binary);
-            return binary;
-        }
         String[] names = {GAME_NAME + ".exe", GAME_NAME + ".x86_64", GAME_NAME + ".arm64", GAME_NAME};
         for (String n : names) {
             File f = new File(dir, n);
-            // a zip made on Windows doesn't keep the "executable" flag, so put it back
-            if (f.isFile() && !f.canExecute()) f.setExecutable(true);
             if (f.isFile() && f.canExecute()) return f;
         }
+        File app = new File(dir, GAME_NAME + ".app");
+        if (app.isDirectory()) return new File(macBinary(app.getPath()));
         return null;
-    }
-
-    /**
-     * A zip made on Windows loses the "executable" flag of the binary inside the .app, and macOS
-     * blocks apps from a downloaded zip that aren't signed by a paid Apple developer account
-     * (quarantine). Fix both for our own game so it starts without the player opening a terminal.
-     */
-    private static void prepareMacApp(File app, File binary) {
-        if (!binary.canExecute()) binary.setExecutable(true);
-        try {
-            new ProcessBuilder("/usr/bin/xattr", "-dr", "com.apple.quarantine", app.getPath())
-                    .redirectErrorStream(true).start().waitFor();
-        } catch (IOException e) {
-            System.err.println("[launcher] could not run xattr: " + e.getMessage());
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
     }
 
     /** Working directory, the jar's folder, and a few parents of each. */

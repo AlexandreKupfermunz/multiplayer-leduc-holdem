@@ -3,6 +3,7 @@ package objects;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Random;
 
 public class Deck {
     private final List<Card> cards;
@@ -27,6 +28,17 @@ public class Deck {
      // basic actions for deck
     public void  shuffle() {
         Collections.shuffle(cards);
+    }
+
+    // CHANGED (testing env): added. Shuffling with a given Random makes the cards reproducible:
+    // the bot tester deals exactly the same cards to every bot it compares.
+    public void shuffle(Random random) {
+        Collections.shuffle(cards, random);
+    }
+
+    // CHANGED (testing env): added, used by GameState.viewFor() to build the deck of unseen cards
+    public boolean remove(Card card) {
+        return cards.remove(card);
     }
 
     public Card deal() {
