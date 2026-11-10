@@ -82,7 +82,7 @@ final class MatchRunner {
                 Player p = players.get(i);
                 if (p.getHand().getCards().isEmpty()) continue; // sat out (couldn't pay the ante)
                 int won = p.getChips() - before[i];
-                seats[i].stats.handResult((double) won / state.getAnte(), seats[i].voluntary,
+                seats[i].stats.handResult((double) won / state.getAnte(), won, seats[i].voluntary,
                         showdown && !p.isFolded(), won > 0);
             }
         }

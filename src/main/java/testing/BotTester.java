@@ -60,6 +60,7 @@ public final class BotTester {
     private static final PrintStream OUT = System.out;
     /** Width of the bot name column (grows for long names such as bots.MyAgent). */
     private static int nameWidth = 12;
+    private static String resultsFile = "results.csv";
 
     public static void main(String[] args) {
         Locale.setDefault(Locale.US); // "12.5" not "12,5"
@@ -74,6 +75,7 @@ public final class BotTester {
 
     private static void run(String[] args) {
         Map<String, String> options = parse(args);
+        resultsFile = options.getOrDefault("out", "results.csv");
         if (options.containsKey("help")) {
             printHelp();
             return;
@@ -165,6 +167,8 @@ public final class BotTester {
             opponents.put(bot, r.opponents());
         }
         printResults(cfg, results, opponents);
+        Results logger = new Results(resultsFile);
+        results.forEach((bot, stats) -> logger.log(cfg, bot, stats));
         return results;
     }
 
