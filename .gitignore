@@ -8,3 +8,5 @@ launcher.properties
 dist/
 # built by build.sh / build.bat
 godot/engine/*.jar
+# everyone creates there own results file so no merge issues occur (can be combined later)
+results*.csv

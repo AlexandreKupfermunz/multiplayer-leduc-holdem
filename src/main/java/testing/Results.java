@@ -11,8 +11,10 @@ import java.util.Locale;
 
 /** creates a new row in a csv file in which important information of each run per bot is saved */
 final class Results {
-    private static final String SEPARATOR = ","; // separator value in the csv file
-    private static final Locale NUMBERS = Locale.US; // decimal point is expected for numbers in excel
+    /** separator and numbers might need to be changed depending on what language excel uses */
+    private static final String SEPARATOR = ";"; // separator value in the csv file, change to "," for english 
+    private static final Locale NUMBERS = Locale.GERMANY; // change to Locale.US for english
+    
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private static final String HEADER = String.join(SEPARATOR,
@@ -41,7 +43,7 @@ final class Results {
                 StandardOpenOption.CREATE, StandardOpenOption.APPEND
             );
         } catch (IOException e) {
-            System.err.println("Could not save results to " + file + e.getMessage() + " (is the file open in Excel?)");
+            System.err.println("Could not save results to " + e.getMessage() + " (is the file open in Excel?)");
         }
     }
 
