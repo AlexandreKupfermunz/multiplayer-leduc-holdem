@@ -27,7 +27,7 @@ public final class BotRegistry {
         // ---------------- ADD YOUR BOTS HERE ----------------
         register("random", RandomAgent::new);       // the manual's baseline: a random legal move
         register("humanlike", HumanLikeAgent::new); // reference: plays like an average human
-        // register("mcts", MctsAgent::new);
+        register("ismcts", IsmctsAgent::new);
         // register("cfr", CfrAgent::new);
         // -----------------------------------------------------
     }

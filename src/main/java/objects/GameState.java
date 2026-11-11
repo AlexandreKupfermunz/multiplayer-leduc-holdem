@@ -201,6 +201,10 @@ public class GameState {
         }
         return null;
     }
+    //New for ismcts as 1st round sim and 2nd round sim is independent
+    public int getFirstPlayerIndex() {
+        return firstPlayerIndex;
+    }
 
     // setters
     public void setCommunityCard(Card communityCard) {
