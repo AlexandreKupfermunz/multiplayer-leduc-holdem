@@ -28,6 +28,8 @@ public final class BotRegistry {
         register("random", RandomAgent::new);       // the manual's baseline: a random legal move
         register("humanlike", HumanLikeAgent::new); // reference: plays like an average human
         register("ismcts", IsmctsAgent::new);
+        register("qlearning", QLearningAgent::new); // Q-learning (machine learning), see QLearningAgent
+        // register("mcts", MctsAgent::new);
         // register("cfr", CfrAgent::new);
         // -----------------------------------------------------
     }
