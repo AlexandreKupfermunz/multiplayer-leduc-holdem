@@ -13,6 +13,7 @@ import game.LeducRules;
 import game.PlayerAgent;
 import objects.Action;
 import objects.Card;
+import objects.Chips; // CHANGED (chips back in GUI)
 import objects.GameState;
 import objects.Player;
 import objects.Rank;
@@ -292,6 +293,8 @@ class GuiMatch {
               .append(",\"isBot\":").append(isBot[i])
               .append(",\"chips\":").append(p.getChips())
               .append(",\"bet\":").append(p.getCurrentBet())
+              .append(",\"stackChips\":").append(chipsJson(p.getChips()))   // CHANGED (chips back in GUI)
+              .append(",\"betChips\":").append(chipsJson(p.getCurrentBet())) // CHANGED (chips back in GUI)
               .append(",\"won\":").append(betting ? 0 : won[i])
               .append(",\"folded\":").append(p.isFolded() && !cards.isEmpty())
               .append(",\"out\":").append(out)
@@ -300,6 +303,14 @@ class GuiMatch {
         }
         sb.append("]}");
         return sb.toString();
+    }
+
+    // CHANGED (chips back in GUI): number of 1, 5, 10 and 25 chips for an amount, e.g. 100 -> [10,4,2,2]. The GUI draws the stacks.
+    static String chipsJson(int amount) {
+        int[] counts = Chips.breakdown(amount);
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < counts.length; i++) sb.append(i > 0 ? "," : "").append(counts[i]);
+        return sb.append(']').toString();
     }
 
     /** "Ks" = King of spades. Ranks T(=10) J Q K A, suits d (diamonds) s (spades) c (clubs). The GUI picks the picture. */
