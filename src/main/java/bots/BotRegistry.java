@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 
+import game.GreedyAgent; // CHANGED (bots in GUI)
 import game.PlayerAgent;
 import game.RandomAgent;
 
@@ -29,6 +30,7 @@ public final class BotRegistry {
         register("humanlike", HumanLikeAgent::new); // reference: plays like an average human
         register("ismcts", IsmctsAgent::new);
         register("qlearning", QLearningAgent::new); // Q-learning (machine learning), see QLearningAgent
+        register("greedy", GreedyAgent::new);       // CHANGED (bots in GUI): greedy bot by hand strength (Maria)
         // register("mcts", MctsAgent::new);
         // register("cfr", CfrAgent::new);
         // -----------------------------------------------------
