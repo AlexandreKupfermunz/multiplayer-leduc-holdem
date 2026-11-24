@@ -7,7 +7,7 @@ extends Control
 # Java sends each card as rank + suit letter, e.g. "Ks" (King of spades) or "Qd" (Queen of diamonds).
 # _card_file() turns that into your file name: "Ks" -> SpadeK.png, "Qd" -> DiamondQ.png, "Tc" -> Club10.png.
 # Ranks (deck setup): J Q K, + A (4 ranks), + T = 10 (5 ranks). Suits: d, s, + c (3 suits).
-# Cards without a picture yet (e.g. ClubJ.png, Spade10.png) are drawn as a placeholder with their name.
+# Cards without a picture yet (e.g. ClubJ.png, Club10.png) are drawn as a placeholder with their name.
 # The transparent border around each PNG is trimmed automatically.
 const CARD_DIR := "res://assets/cards/"
 const SUIT_NAMES := {"d": "Diamond", "s": "Spade", "c": "Club"}
@@ -15,25 +15,43 @@ const RANK_NAMES := {"T": "10", "J": "J", "Q": "Q", "K": "K", "A": "A"}
 const BACK_FILE := "Back"                             # card back: Back.png
 # ----------------------------------------------------------------------------------
 
+# --- Chip art ---------------------------------------------------------------------
+# Java sends how many 1, 5, 10 and 25 chips make up a player's stack and bet (objects/Chips.java).
+# They are drawn in piles of up to 5: Tokken25.png (1 chip), Tokken25Stack2.png ... Tokken25Stack5.png.
+const CHIP_DIR := "res://assets/chips/"
+const CHIP_VALUES := [1, 5, 10, 25]                   # same order as the counts from Java
+const CHIPS_PER_PILE := 5
+# ----------------------------------------------------------------------------------
+
 const HIGHLIGHT := Color(1, 0.85, 0.3)
 
-## Top-left corner of each seat, per player count. Seat 0 (Player 1) is always at the bottom,
-## the others follow clockwise.
+## Where each seat goes inside TableArea (640x360, centered on screen): the top-left corner of the
+## seat, and the box for the chips it has bet (bottom-aligned, so the chips stand on the same line).
+## Top/bottom seats bet to the left of their card, side seats under their name.
+const BOTTOM := [Vector2(250, 236), Rect2(110, 258, 134, 46), BoxContainer.ALIGNMENT_END]
+const TOP := [Vector2(250, 32), Rect2(110, 54, 134, 46), BoxContainer.ALIGNMENT_END]
+const LEFT := [Vector2(8, 136), Rect2(8, 236, 134, 46), BoxContainer.ALIGNMENT_BEGIN]
+const RIGHT := [Vector2(464, 136), Rect2(464, 236, 170, 46), BoxContainer.ALIGNMENT_BEGIN]
+## Per player count. Seat 0 (Player 1) is always at the bottom, the others follow clockwise.
 const LAYOUT := {
-	2: [Vector2(225, 236), Vector2(225, 4)],
-	3: [Vector2(225, 236), Vector2(8, 132), Vector2(440, 132)],
-	4: [Vector2(225, 236), Vector2(8, 132), Vector2(225, 4), Vector2(440, 132)],
+	2: [BOTTOM, TOP],
+	3: [BOTTOM, LEFT, RIGHT],
+	4: [BOTTOM, LEFT, TOP, RIGHT],
 }
 
-@onready var seats: Array = [$Seat0, $Seat1, $Seat2, $Seat3]
-@onready var board_card: TextureRect = $BoardCard
-@onready var pot_label: Label = $PotLabel
-@onready var event_label: Label = $EventLabel
+@onready var seats: Array = [$TableArea/Seat0, $TableArea/Seat1, $TableArea/Seat2, $TableArea/Seat3]
+@onready var bets: Array = [$TableArea/Bet0, $TableArea/Bet1, $TableArea/Bet2, $TableArea/Bet3]
+@onready var board_card: TextureRect = $TableArea/BoardCard
+@onready var event_label: Label = $TableArea/EventLabel
+@onready var hand_label: Label = $InfoBar/Margin/Row/HandLabel
+@onready var round_label: Label = $InfoBar/Margin/Row/RoundLabel
+@onready var ante_label: Label = $InfoBar/Margin/Row/AnteLabel
+@onready var pot_label: Label = $InfoBar/Margin/Row/PotLabel
 @onready var action_buttons := {
-	"fold": $Buttons/Fold, "check": $Buttons/Check,
-	"call": $Buttons/Call, "raise": $Buttons/Raise,
+	"fold": $TableArea/Buttons/Fold, "check": $TableArea/Buttons/Check,
+	"call": $TableArea/Buttons/Call, "raise": $TableArea/Buttons/Raise,
 }
-@onready var next_hand_button: Button = $Buttons/NextHand
+@onready var next_hand_button: Button = $TableArea/Buttons/NextHand
 @onready var game_over: Control = $GameOver
 @onready var pass_screen: Control = $PassScreen
 @onready var bot_timer: Timer = $BotTimer
@@ -52,8 +70,13 @@ func _ready() -> void:
 	_types = GameConfig.player_types if not GameConfig.player_types.is_empty() else ["Human", "Human"]
 	for i in seats.size():
 		seats[i].visible = i < _types.size()
+		bets[i].visible = i < _types.size()
 		if i < _types.size():
-			seats[i].position = LAYOUT[_types.size()][i]
+			var place: Array = LAYOUT[_types.size()][i]
+			seats[i].position = place[0]
+			bets[i].position = place[1].position
+			bets[i].size = place[1].size
+			bets[i].alignment = place[2]
 
 	JavaBridge.state_received.connect(_on_state)
 	JavaBridge.engine_error.connect(_on_engine_error)
@@ -61,7 +84,7 @@ func _ready() -> void:
 		action_buttons[action].pressed.connect(JavaBridge.send.bind("act " + action))
 	next_hand_button.pressed.connect(JavaBridge.send.bind("next"))
 	bot_timer.timeout.connect(JavaBridge.send.bind("bot"))
-	$MenuButton.pressed.connect(_back_to_menu)
+	$InfoBar/Margin/Row/MenuButton.pressed.connect(_back_to_menu)
 	$GameOver/Panel/VBox/BackToMenu.pressed.connect(_back_to_menu)
 	$GameOver/Panel/VBox/PlayAgain.pressed.connect(_start_match)
 	$PassScreen/VBox/ShowCard.pressed.connect(_on_show_card)
@@ -117,7 +140,10 @@ func _render(state: Dictionary) -> void:
 	for i in players.size():
 		_show_seat(i, state)
 	_show_card(board_card, state["board"])
-	pot_label.text = "Pot %d\nRound %d\nAnte %d\nHand %d" % [state["pot"], state["round"], state["ante"], state["hand"]]
+	hand_label.text = "Hand %d" % state["hand"]
+	round_label.text = "Round %d" % state["round"]
+	ante_label.text = "Ante %d" % state["ante"]
+	pot_label.text = "Pot %d" % state["pot"]
 
 	var text: String = state["event"]
 	if not hand_over:
@@ -138,8 +164,8 @@ func _render(state: Dictionary) -> void:
 func _show_seat(i: int, state: Dictionary) -> void:
 	var p: Dictionary = state["players"][i]
 	var seat: Control = seats[i]
-	var name_label: Label = seat.get_node("Labels/NameLabel")
-	var info: Label = seat.get_node("Labels/InfoLabel")
+	var name_label: Label = seat.get_node("NameLabel")
+	var info: Label = seat.get_node("InfoLabel")
 	var to_act: bool = state["phase"] == "betting" and int(state["current"]) == i
 
 	var tag := ""
@@ -156,10 +182,41 @@ func _show_seat(i: int, state: Dictionary) -> void:
 		info.text = "%s\n%s" % [_types[i], info.text]
 
 	seat.modulate.a = 0.4 if p["out"] else 1.0
-	var card: TextureRect = seat.get_node("Card")
+	var card: TextureRect = seat.get_node("Top/Card")
 	card.visible = not p["out"]
 	card.modulate = Color(1, 1, 1, 0.5) if p["folded"] else Color.WHITE
 	_show_card(card, p["card"] if _card_visible(i, state) else null)
+
+	# Chips: the stack next to the card, the bet in front of the player. Once the hand is over
+	# the pot has gone to the winner's stack, so the bets are cleared.
+	_show_chips(seat.get_node("Top/Stack"), p["stackChips"])
+	_show_chips(bets[i], p["betChips"] if state["phase"] == "betting" else [0, 0, 0, 0])
+
+
+## Draws chip piles into a box: biggest value first, each value in piles of up to CHIPS_PER_PILE.
+func _show_chips(box: HBoxContainer, counts: Array) -> void:
+	for child in box.get_children():
+		box.remove_child(child)
+		child.queue_free()
+	var piles := 0
+	for v in range(CHIP_VALUES.size() - 1, -1, -1):
+		var left := int(counts[v])
+		while left > 0:
+			var n := mini(left, CHIPS_PER_PILE)
+			left -= n
+			var pile := TextureRect.new()
+			pile.texture = _chip_texture(CHIP_VALUES[v], n)
+			pile.size_flags_vertical = Control.SIZE_SHRINK_END # stand on the same line
+			pile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			box.add_child(pile)
+			piles += 1
+	# A big stack (e.g. after winning a few hands) overlaps its piles so it stays on the table.
+	box.add_theme_constant_override("separation", 2 if piles <= 5 else -8)
+
+
+func _chip_texture(value: int, count: int) -> Texture2D:
+	var name := "Tokken%d" % value if count == 1 else "Tokken%dStack%d" % [value, count]
+	return _load_trimmed(CHIP_DIR + name + ".png")
 
 
 ## Which private cards may be on screen:
@@ -213,9 +270,13 @@ func _card_file(card_id) -> String:
 
 ## Your card art from CARD_DIR with the transparent border cut off, or null if the file doesn't exist.
 func _card_texture(name: String) -> Texture2D:
-	if _texture_cache.has(name):
-		return _texture_cache[name]
-	var path := CARD_DIR + name + ".png"
+	return _load_trimmed(CARD_DIR + name + ".png")
+
+
+## A PNG with the transparent border cut off, or null if the file doesn't exist.
+func _load_trimmed(path: String) -> Texture2D:
+	if _texture_cache.has(path):
+		return _texture_cache[path]
 	var tex: Texture2D = null
 	if ResourceLoader.exists(path):
 		tex = load(path)
@@ -232,7 +293,7 @@ func _card_texture(name: String) -> Texture2D:
 			trimmed.atlas = tex
 			trimmed.region = Rect2(used)
 			tex = trimmed
-	_texture_cache[name] = tex
+	_texture_cache[path] = tex
 	return tex
 
 
