@@ -60,7 +60,16 @@ public class GreedyAgent implements PlayerAgent {
         if (expectedValueOfCall >= 0 && legalActions.contains(Action.CALL)) {
             return Action.CALL;
         }
-        return Action.FOLD;
+
+        if (legalActions.contains(Action.FOLD)) {
+            return Action.FOLD;
+        }
+        
+        if (legalActions.contains(Action.CHECK)) {
+            return Action.CHECK;
+        }
+
+        return legalActions.get(0);
     }
 
     /**
